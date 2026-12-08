@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Identifiant du document : {CODE}_{pinHash}
+    // Le PIN n'est jamais en clair. Connaître le code ET le PIN permet
+    // de recalculer le chemin. Sans les deux, le document n'est pas adressable.
+    // Auth anonyme obligatoire : activez-la dans Firebase Authentication.
+    //
+    // Ne stockez aucune donnée nominative (clients, salariés, santé, finance).
+    // Durée conseillée : purge à 6 mois (fonction planifiée ou console).
+
+    match /participants/{docId} {
+      allow get: if request.auth != null
+        && docId.matches('^[A-Z0-9]{6}_[a-f0-9]{64}$');
+
+      allow create, update: if request.auth != null
+        && docId == request.resource.data.code + '_' + request.resource.data.pinHash
+        && request.resource.data.pinHash is string
+        && request.resource.data.pinHash.size() == 64
+        && request.resource.data.consentAt is string
+        && request.resource.data.code is string
+        && request.resource.data.code.size() == 6;
+
+      allow list, delete: if false;
+    }
+  }
+}
