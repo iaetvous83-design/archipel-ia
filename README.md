@@ -1,14 +1,14 @@
 # L'Archipel de l'IA — v5.4
 
-Compagnon de formation (3 jours) — découverte conversationnelle + parcours des 6 îles.
+Compagnon de formation (3 jours) — NOVA Conseil × IA & Vous.
 
-## Découverte (interviewer)
+## Découverte conversationnelle (interviewer)
 
-- Dialogue libre écrit / oral (bouton micro)
-- **21 items** de personnalité (énergie, plaisir, agacements, acquis IA, micro-victoire…)
-- Signaux : confusion → reformulation ; lassitude → pause ; déjà-vu → validation 1–2 questions
-- Ton bienveillant, pointe d'humour, droit de passer
-- Mode local sans clé API (heuristiques + banque de seeds)
+- Chat libre, **écrit ou oral** (bouton micro)
+- Questions dynamiques selon items + dernière réponse (mode local sans LLM)
+- Ton bienveillant, ludique, pointe d'humour
+- Conduites : **pause**, **reformulation** si confusion, **validation d'acquis**
+- 21 items (cœur + optionnels) : énergie, plaisir, agacements, fierté, déjà-vu IA, micro-victoire…
 
 ## Lancer
 
@@ -16,13 +16,8 @@ Compagnon de formation (3 jours) — découverte conversationnelle + parcours de
 python3 -m http.server 8080
 ```
 
-## GitHub
+## Déploiement
 
-https://github.com/iaetvous83-design/archipel-ia
+Import GitHub → Vercel (voir `vercel.json`). HTTPS recommandé pour le micro.
 
-## Fichiers clés
-
-- `js/data.js` — items, prompts agents, îles
-- `js/agent.js` — interviewer + conduites
-- `js/app.js` — UI chat
-- `js/firebase.js` — sync optionnelle
+Repo : https://github.com/iaetvous83-design/archipel-ia
