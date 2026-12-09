@@ -34,12 +34,9 @@
       <button class="nav-item" data-view="competences" aria-label="Bilan"><span class="nav-icon">🎯</span><span class="nav-label">Bilan</span></button>
       <button class="nav-item" data-view="profile" aria-label="Moi"><span class="nav-icon">👤</span><span class="nav-label">Moi</span></button>
     </nav>
-    <div class="drawer-overlay" id="drawer-overlay" hidden aria-hidden="true"></div>
-    <aside class="drawer" id="drawer" hidden aria-hidden="true">
-      <div class="drawer-header">
-        <strong>Menu</strong>
-        <button class="btn-icon" id="btn-close-drawer" aria-label="Fermer">✕</button>
-      </div>
+    <div class="drawer-overlay" id="drawer-overlay" hidden></div>
+    <aside class="drawer" id="drawer" hidden>
+      <div class="drawer-header"><strong>Menu</strong><button class="btn-icon" id="btn-close-drawer" aria-label="Fermer">✕</button></div>
       <div class="role-switch">
         <button class="chip" id="role-learner" data-role="learner">Apprenant</button>
         <button class="chip" id="role-trainer" data-role="trainer">Formateur</button>
@@ -52,14 +49,11 @@
         <button data-view="transformer">Espace Transformer</button>
         <button data-view="j30">Suivi J+30</button>
         <button data-view="profile">Ma fiche</button>
-        <hr />
-        <button id="btn-reset" class="danger">Réinitialiser (démo)</button>
+        <hr /><button id="btn-reset" class="danger">Réinitialiser (démo)</button>
       </nav>
       <nav class="drawer-nav hidden" id="drawer-nav-trainer">
         <button data-view="formateur">Vue session</button>
         <button data-view="formateur-export">Exports anonymisés</button>
-        <hr />
-        <p class="text-sm text-muted" style="padding:0 16px">Vue globale de la session. Aucun profilage RH.</p>
       </nav>
     </aside>
   </div>
@@ -67,10 +61,6 @@
   <script src="js/data-islands.js"></script>
   <script src="js/agent.js"></script>
   <script src="js/firebase.js"></script>
-  <script src="js/app-part0.js"></script>
-  <script src="js/app-part1.js"></script>
-  <script src="js/app-part2.js"></script>
-  <script src="js/app-part3.js"></script>
-  <script src="js/app-loader.js"></script>
+  <script src="js/app-gz.js"></script>
 </body>
 </html>
