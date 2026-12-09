@@ -17,8 +17,13 @@
 4. Chrome ou Edge recommandés ; autoriser le micro. HTTPS ou localhost.
 
 ```bash
-cd archipel-ia-app && python3 -m http.server 8080
+cd archipel-ia && python3 -m http.server 8080
 ```
+
+## Déploiement
+
+- GitHub : https://github.com/iaetvous83-design/archipel-ia
+- Vercel recommandé pour le site statique (voir DEPLOY.md)
 
 ## Fichiers
 
@@ -26,7 +31,3 @@ cd archipel-ia-app && python3 -m http.server 8080
 - `js/agent.js` — génération dynamique des questions
 - `js/app.js` — UI chat + micro
 - `js/firebase.js` — sync optionnelle
-
-## Déploiement
-
-Site statique prêt pour Vercel (`vercel.json` inclus).
