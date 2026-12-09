@@ -1,33 +1,28 @@
-# L'Archipel de l'IA — v5.3
+# L'Archipel de l'IA — v5.4
 
-## Découverte conversationnelle
+Compagnon de formation (3 jours) — découverte conversationnelle + parcours des 6 îles.
 
-- **Chat** : une question à la fois, générée dynamiquement (pas de parcours figé).
-- **Champ libre unique** + bouton **micro** pour basculer écrit ↔ oral.
-- Le texte dicté s'inscrit dans le même champ ; envoi via → ou Entrée.
-- **Mesure d'usage** écrit / oral → préférence d'oralité déduite.
-- Items de personnalité couverts progressivement (ouverture, canal, dialectique, métier, blocage…).
-- Même logique pour l'**agent formateur** (dialogue de formation).
+## Découverte (interviewer)
 
-## Micro
+- Dialogue libre écrit / oral (bouton micro)
+- **21 items** de personnalité (énergie, plaisir, agacements, acquis IA, micro-victoire…)
+- Signaux : confusion → reformulation ; lassitude → pause ; déjà-vu → validation 1–2 questions
+- Ton bienveillant, pointe d'humour, droit de passer
+- Mode local sans clé API (heuristiques + banque de seeds)
 
-1. Cliquer 🎤 → mode oral (écoute).
-2. Parler : le texte apparaît dans le champ.
-3. Re-cliquer 🎤 ou envoyer → retour écrit / arrêt.
-4. Chrome ou Edge recommandés ; autoriser le micro. HTTPS ou localhost.
+## Lancer
 
 ```bash
-cd archipel-ia && python3 -m http.server 8080
+python3 -m http.server 8080
 ```
 
-## Déploiement
+## GitHub
 
-- GitHub : https://github.com/iaetvous83-design/archipel-ia
-- Vercel recommandé pour le site statique (voir DEPLOY.md)
+https://github.com/iaetvous83-design/archipel-ia
 
-## Fichiers
+## Fichiers clés
 
 - `js/data.js` — items, prompts agents, îles
-- `js/agent.js` — génération dynamique des questions
-- `js/app.js` — UI chat + micro
+- `js/agent.js` — interviewer + conduites
+- `js/app.js` — UI chat
 - `js/firebase.js` — sync optionnelle
