@@ -1,5 +1,5 @@
 /**
- * Charge app.js en 6 fragments texte (limite taille GitHub / outils)
+ * Charge app.js en 12 fragments texte
  */
 (function () {
   function fail(msg) {
@@ -7,19 +7,14 @@
     var m = document.getElementById("main-content");
     if (m) {
       m.innerHTML =
-        '<p class="lead">Chargement impossible. ' +
-        msg +
-        '</p><p class="text-sm text-muted">Vérifiez que js/app-c0.txt … app-c5.txt sont bien déployés.</p>';
+        '<p class="lead">Chargement impossible. ' + msg +
+        '</p><p class="text-sm text-muted">Fichiers js/app-f00.txt … app-f11.txt requis.</p>';
     }
   }
-  var urls = [
-    "js/app-c0.txt",
-    "js/app-c1.txt",
-    "js/app-c2.txt",
-    "js/app-c3.txt",
-    "js/app-c4.txt",
-    "js/app-c5.txt",
-  ];
+  var urls = [];
+  for (var i = 0; i < 12; i++) {
+    urls.push("js/app-f" + (i < 10 ? "0" + i : "" + i) + ".txt");
+  }
   Promise.all(
     urls.map(function (u) {
       return fetch(u).then(function (r) {
@@ -29,9 +24,8 @@
     })
   )
     .then(function (parts) {
-      var code = parts.join("");
       var s = document.createElement("script");
-      s.textContent = code;
+      s.textContent = parts.join("");
       document.head.appendChild(s);
     })
     .catch(function (e) {
