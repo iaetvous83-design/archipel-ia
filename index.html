@@ -26,27 +26,14 @@
         <button class="btn-icon" id="btn-menu" aria-label="Menu">☰</button>
       </div>
     </header>
-
     <main id="main-content" class="main-content" role="main"></main>
-
     <nav class="bottom-nav" id="bottom-nav" hidden>
-      <button class="nav-item" data-view="dashboard" aria-label="Accueil">
-        <span class="nav-icon">🏠</span><span class="nav-label">Accueil</span>
-      </button>
-      <button class="nav-item" data-view="islands" aria-label="Carte">
-        <span class="nav-icon">🗺️</span><span class="nav-label">Carte</span>
-      </button>
-      <button class="nav-item" data-view="carnet" aria-label="Carnet">
-        <span class="nav-icon">📒</span><span class="nav-label">Carnet</span>
-      </button>
-      <button class="nav-item" data-view="competences" aria-label="Bilan">
-        <span class="nav-icon">🎯</span><span class="nav-label">Bilan</span>
-      </button>
-      <button class="nav-item" data-view="profile" aria-label="Moi">
-        <span class="nav-icon">👤</span><span class="nav-label">Moi</span>
-      </button>
+      <button class="nav-item" data-view="dashboard" aria-label="Accueil"><span class="nav-icon">🏠</span><span class="nav-label">Accueil</span></button>
+      <button class="nav-item" data-view="islands" aria-label="Carte"><span class="nav-icon">🗺️</span><span class="nav-label">Carte</span></button>
+      <button class="nav-item" data-view="carnet" aria-label="Carnet"><span class="nav-icon">📒</span><span class="nav-label">Carnet</span></button>
+      <button class="nav-item" data-view="competences" aria-label="Bilan"><span class="nav-icon">🎯</span><span class="nav-label">Bilan</span></button>
+      <button class="nav-item" data-view="profile" aria-label="Moi"><span class="nav-icon">👤</span><span class="nav-label">Moi</span></button>
     </nav>
-
     <div class="drawer-overlay" id="drawer-overlay" hidden aria-hidden="true"></div>
     <aside class="drawer" id="drawer" hidden aria-hidden="true">
       <div class="drawer-header">
@@ -72,18 +59,18 @@
         <button data-view="formateur">Vue session</button>
         <button data-view="formateur-export">Exports anonymisés</button>
         <hr />
-        <p class="text-sm text-muted" style="padding:0 16px">
-          Vue globale de la session. Aucun profilage RH.
-          Les noms individuels ne sont pas transmis.
-        </p>
+        <p class="text-sm text-muted" style="padding:0 16px">Vue globale de la session. Aucun profilage RH.</p>
       </nav>
     </aside>
   </div>
-
   <script src="js/data-core.js"></script>
   <script src="js/data-islands.js"></script>
   <script src="js/agent.js"></script>
   <script src="js/firebase.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/app-part0.js"></script>
+  <script src="js/app-part1.js"></script>
+  <script src="js/app-part2.js"></script>
+  <script src="js/app-part3.js"></script>
+  <script src="js/app-loader.js"></script>
 </body>
 </html>
