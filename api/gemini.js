@@ -29,7 +29,7 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  const model = process.env.GEMINI_MODEL || "gemini-2.0-flash";
+  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const defaultOrg = process.env.GEMINI_ORG_NAME || "";
 
   let body;
