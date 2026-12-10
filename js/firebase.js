@@ -1,7 +1,32 @@
 /**
  * Couche Firebase optionnelle pour L'Archipel de l'IA
- * Sans configuration → localStorage. Avec config → sync cloud.
+ * --------------------------------------------------
+ * Sans configuration → tout reste en localStorage (démo / offline).
+ * Avec config → sync cloud (reprise multi-appareils).
+ *
+ * Console Firebase :
+ *   1. Créer un projet
+ *   2. Activer Authentication → Anonymous
+ *   3. Activer Firestore (mode production) + coller les règles de firestore.rules
+ *   4. Ajouter une app Web et copier la config
+ *
+ * Dans index.html, avant app.js, définir :
+ *   window.__ARCHIPEL_FIREBASE__ = {
+ *     apiKey: "...",
+ *     authDomain: "...",
+ *     projectId: "...",
+ *     storageBucket: "...",
+ *     messagingSenderId: "...",
+ *     appId: "..."
+ *   };
+ *
+ * Modèle de données :
+ *   participants/{CODE}_{pinHash}  → document participant (jamais le PIN en clair)
+ *   sessions/{sessionId}           → métadonnées de session + liste anonymisée (vue formateur)
+ *
+ * Règles de sécurité recommandées : voir firebase/firestore.rules
  */
+
 const FirebaseLayer = (function () {
   let clientPromise = null;
 
@@ -43,6 +68,37 @@ const FirebaseLayer = (function () {
       async saveParticipant(p) {
         const id = `${p.code}_${p.pinHash}`;
         await db.collection("participants").doc(id).set({ ...p }, { merge: true });
+        if (p.sessionId && p.code) {
+          const oral =
+            p.adaptation && p.adaptation.oralShare != null
+              ? p.adaptation.oralShare
+              : null;
+          const profile = (p.adaptation && p.adaptation.profile) || {};
+          const roster = {
+            code: p.code,
+            sessionId: p.sessionId,
+            updatedAt: p.updatedAt || new Date().toISOString(),
+            islandsDone: countDone(p.islandProgress),
+            levels: p.competenceLevels || {},
+            j30: !!p.j30,
+            oralShare: oral,
+            metier:
+              (profile.quotidien_metier && profile.quotidien_metier.profile) ||
+              "",
+            frein:
+              (profile.rapport_blocage && profile.rapport_blocage.profile) ||
+              "",
+            attente:
+              (profile.objectif_attente && profile.objectif_attente.profile) ||
+              "",
+          };
+          await db
+            .collection("sessions")
+            .doc(String(p.sessionId))
+            .collection("roster")
+            .doc(p.code)
+            .set(roster, { merge: true });
+        }
       },
       async loadParticipant(code, pinHash) {
         const snap = await db.collection("participants").doc(`${code}_${pinHash}`).get();
@@ -52,18 +108,44 @@ const FirebaseLayer = (function () {
         await db.collection("sessions").doc(sessionId).set(meta, { merge: true });
       },
       async listSessionProgress(sessionId) {
+        try {
+          const roster = await db
+            .collection("sessions")
+            .doc(String(sessionId))
+            .collection("roster")
+            .get();
+          if (!roster.empty) {
+            return roster.docs.map((d) => d.data());
+          }
+        } catch (e) {
+          console.warn("roster", e);
+        }
         const snap = await db
           .collection("participants")
           .where("sessionId", "==", sessionId)
           .get();
         return snap.docs.map((d) => {
           const data = d.data();
+          const profile = (data.adaptation && data.adaptation.profile) || {};
           return {
             code: data.code,
             updatedAt: data.updatedAt,
             islandsDone: countDone(data.islandProgress),
             levels: data.competenceLevels || {},
             j30: !!data.j30,
+            oralShare:
+              data.adaptation && data.adaptation.oralShare != null
+                ? data.adaptation.oralShare
+                : null,
+            metier:
+              (profile.quotidien_metier && profile.quotidien_metier.profile) ||
+              "",
+            frein:
+              (profile.rapport_blocage && profile.rapport_blocage.profile) ||
+              "",
+            attente:
+              (profile.objectif_attente && profile.objectif_attente.profile) ||
+              "",
           };
         });
       },
@@ -124,9 +206,7 @@ const FirebaseLayer = (function () {
     const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     const bytes = new Uint8Array(6);
     crypto.getRandomValues(bytes);
-    let out = "";
-    for (let i = 0; i < 6; i++) out += alphabet[bytes[i] % alphabet.length];
-    return out;
+    return [...bytes].map((b) => alphabet[b % alphabet.length]).join("");
   }
 
   return {
@@ -136,5 +216,6 @@ const FirebaseLayer = (function () {
     cloudSessionProgress,
     hashPin,
     makeCode,
+    readConfig,
   };
 })();
