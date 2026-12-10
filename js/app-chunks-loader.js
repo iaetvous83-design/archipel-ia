@@ -1,5 +1,6 @@
 /**
- * Charge app.js en 12 fragments texte
+ * Charge app.js (fichier unique).
+ * Ancien mode fragments app-f00…f11 abandonné (fichiers corrompus sur le repo).
  */
 (function () {
   function fail(msg) {
@@ -7,25 +8,24 @@
     var m = document.getElementById("main-content");
     if (m) {
       m.innerHTML =
-        '<p class="lead">Chargement impossible. ' + msg +
-        '</p><p class="text-sm text-muted">Fichiers js/app-f00.txt … app-f11.txt requis.</p>';
+        '<p class="lead" style="padding:2rem">Chargement impossible.</p>' +
+        '<p class="text-sm text-muted" style="padding:0 2rem">' +
+        msg +
+        "</p>";
     }
   }
-  var urls = [];
-  for (var i = 0; i < 12; i++) {
-    urls.push("js/app-f" + (i < 10 ? "0" + i : "" + i) + ".txt");
-  }
-  Promise.all(
-    urls.map(function (u) {
-      return fetch(u).then(function (r) {
-        if (!r.ok) throw new Error("HTTP " + r.status + " pour " + u);
-        return r.text();
-      });
+
+  fetch("js/app.js")
+    .then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status + " pour js/app.js");
+      return r.text();
     })
-  )
-    .then(function (parts) {
+    .then(function (code) {
+      if (!code || code.indexOf("navigate") === -1) {
+        throw new Error("app.js invalide ou incomplet");
+      }
       var s = document.createElement("script");
-      s.textContent = parts.join("");
+      s.textContent = code;
       document.head.appendChild(s);
     })
     .catch(function (e) {
