@@ -27,7 +27,7 @@
  * Règles de sécurité recommandées : voir firebase/firestore.rules
  */
 
-const FirebaseLayer = (function () {
+window.FirebaseLayer = (function () {
   let clientPromise = null;
 
   function readConfig() {
