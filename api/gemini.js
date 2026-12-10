@@ -1,15 +1,17 @@
 /**
- * API sécurisée Gemini pour L'Archipel de l'IA
- * La clé API reste côté serveur (variables d'environnement Vercel).
+ * API sécurisée Gemini (format OpenAI-compatible)
+ * Clé uniquement côté serveur via variables Vercel.
  *
- * Variables Vercel requises :
+ * Env Vercel :
  *   GEMINI_API_KEY   (obligatoire)
  *   GEMINI_MODEL     (optionnel, défaut: gemini-2.0-flash)
  *   GEMINI_ORG_NAME  (optionnel)
+ *
+ * Endpoint :
+ *   https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
  */
 
 module.exports = async function handler(req, res) {
-  // CORS pour le front
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
@@ -29,7 +31,7 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+  const model = process.env.GEMINI_MODEL || "gemini-2.0-flash";
   const defaultOrg = process.env.GEMINI_ORG_NAME || "";
 
   let body;
@@ -45,21 +47,20 @@ module.exports = async function handler(req, res) {
   }
 
   const url =
-    "https://generativelanguage.googleapis.com/v1beta/models/" +
-    encodeURIComponent(model) +
-    ":generateContent?key=" +
-    encodeURIComponent(apiKey);
+    "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 
   try {
     const geminiRes = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + apiKey,
+      },
       body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.4,
-          maxOutputTokens: 2048,
-        },
+        model: model,
+        messages: [{ role: "user", content: prompt }],
+        temperature: 0.4,
+        max_tokens: 2048,
       }),
     });
 
@@ -67,22 +68,20 @@ module.exports = async function handler(req, res) {
       const errText = await geminiRes.text();
       return res.status(geminiRes.status).json({
         error: "Gemini HTTP " + geminiRes.status,
-        detail: errText.slice(0, 300),
+        detail: errText.slice(0, 400),
       });
     }
 
     const data = await geminiRes.json();
     const text =
       data &&
-      data.candidates &&
-      data.candidates[0] &&
-      data.candidates[0].content &&
-      data.candidates[0].content.parts &&
-      data.candidates[0].content.parts[0] &&
-      data.candidates[0].content.parts[0].text;
+      data.choices &&
+      data.choices[0] &&
+      data.choices[0].message &&
+      data.choices[0].message.content;
 
     if (!text) {
-      return res.status(502).json({ error: "Réponse Gemini vide" });
+      return res.status(502).json({ error: "Réponse Gemini vide", raw: data });
     }
 
     return res.status(200).json({
