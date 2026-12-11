@@ -1,6 +1,6 @@
 /**
  * Charge app.js compressé (gzip + base64, 4 fragments).
- * Attend FirebaseLayer si firebase-boot est utilisé.
+ * Attend FirebaseLayer si firebase-boot est présent.
  */
 (async function loadArchipelApp() {
   try {
