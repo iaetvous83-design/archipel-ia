@@ -1,30 +1,29 @@
 /**
- * Charge app.js compressé (gzip+base64) — contournement limite taille push.
+ * Charge app.js gzip+base64 (4 fragments).
  */
 (async function loadArchipelApp() {
   try {
-    var res = await fetch("js/app.b64.txt", { cache: "no-cache" });
-    if (!res.ok) throw new Error("app.b64.txt HTTP " + res.status);
-    var b64 = (await res.text()).replace(/\s+/g, "");
+    var urls = ["js/app.b64.0.txt","js/app.b64.1.txt","js/app.b64.2.txt","js/app.b64.3.txt"];
+    var parts = await Promise.all(urls.map(function (u) {
+      return fetch(u, { cache: "no-cache" }).then(function (r) {
+        if (!r.ok) throw new Error(u + " HTTP " + r.status);
+        return r.text();
+      });
+    }));
+    var b64 = parts.join("").replace(/\s+/g, "");
     var bin = Uint8Array.from(atob(b64), function (c) { return c.charCodeAt(0); });
-    var text;
-    if (typeof DecompressionStream !== "undefined") {
-      var ds = new DecompressionStream("gzip");
-      var stream = new Response(bin).body.pipeThrough(ds);
-      text = await new Response(stream).text();
-    } else {
-      throw new Error("DecompressionStream non supporté — utilisez Chrome/Edge/Firefox récents.");
+    if (typeof DecompressionStream === "undefined") {
+      throw new Error("Navigateur trop ancien (besoin de DecompressionStream).");
     }
-    // eslint-disable-next-line no-eval
+    var text = await new Response(new Response(bin).body.pipeThrough(new DecompressionStream("gzip"))).text();
     (0, eval)(text);
   } catch (err) {
     console.error("[Archipel] chargement app.js", err);
     var main = document.getElementById("main-content");
     if (main) {
-      main.innerHTML =
-        '<div class="warning-box" role="alert">Impossible de charger l\'application : ' +
+      main.innerHTML = '<div class="warning-box" role="alert">Impossible de charger l\'application : ' +
         (err && err.message ? err.message : String(err)) +
-        ". Rechargez la page ou contactez le formateur.</div>";
+        ". Rechargez la page.</div>';
     }
   }
 })();
