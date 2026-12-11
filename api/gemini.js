@@ -7,6 +7,11 @@
  *   GEMINI_MODEL     (optionnel, défaut: gemini-2.0-flash)
  *   GEMINI_ORG_NAME  (optionnel)
  *
+ * Body accepté :
+ *   { prompt: string }                         — un seul message user (rétrocompat)
+ *   { messages: [{ role, content }, ...] }     — conversation (system / user / assistant)
+ *   { temperature?, max_tokens?, orgName? }
+ *
  * Endpoint :
  *   https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
  */
@@ -41,10 +46,29 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: "JSON invalide" });
   }
 
-  const prompt = body.prompt;
-  if (!prompt || typeof prompt !== "string") {
-    return res.status(400).json({ error: "Champ 'prompt' requis" });
+  let messages = null;
+  if (Array.isArray(body.messages) && body.messages.length) {
+    messages = body.messages
+      .filter(function (m) {
+        return m && m.content && (m.role === "system" || m.role === "user" || m.role === "assistant");
+      })
+      .map(function (m) {
+        return { role: m.role, content: String(m.content) };
+      });
+  } else if (body.prompt && typeof body.prompt === "string") {
+    messages = [{ role: "user", content: body.prompt }];
   }
+
+  if (!messages || !messages.length) {
+    return res.status(400).json({
+      error: "Champ 'messages' (tableau) ou 'prompt' (string) requis",
+    });
+  }
+
+  const temperature =
+    typeof body.temperature === "number" ? body.temperature : 0.55;
+  const max_tokens =
+    typeof body.max_tokens === "number" ? body.max_tokens : 1024;
 
   const url =
     "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
@@ -58,9 +82,9 @@ module.exports = async function handler(req, res) {
       },
       body: JSON.stringify({
         model: model,
-        messages: [{ role: "user", content: prompt }],
-        temperature: 0.4,
-        max_tokens: 2048,
+        messages: messages,
+        temperature: temperature,
+        max_tokens: max_tokens,
       }),
     });
 
