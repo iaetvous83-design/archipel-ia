@@ -1,5 +1,5 @@
 /**
- * Charge app.js compressé (gzip + base64, 4 fragments).
+ * Charge app.js compressé (gzip + base64, 8 demi-fragments).
  * Attend FirebaseLayer si firebase-boot est présent.
  */
 (async function loadArchipelApp() {
@@ -8,10 +8,10 @@
       await window.__ARCHIPEL_FIREBASE_READY__;
     }
     var urls = [
-      "js/app.b64.0.txt",
-      "js/app.b64.1.txt",
-      "js/app.b64.2.txt",
-      "js/app.b64.3.txt"
+      "js/app.b64.0a.txt", "js/app.b64.0b.txt",
+      "js/app.b64.1a.txt", "js/app.b64.1b.txt",
+      "js/app.b64.2a.txt", "js/app.b64.2b.txt",
+      "js/app.b64.3a.txt", "js/app.b64.3b.txt"
     ];
     var parts = await Promise.all(
       urls.map(function (u) {
