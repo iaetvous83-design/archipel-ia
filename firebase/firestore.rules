@@ -1,9 +1,10 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Identifiant participant : {CODE}_{pinHash}
+    // Identifiant participant v2 : accessKey = SHA-256(prenom|session|pin) → 64 hex
+    // Rétrocompat v1 : {CODE6}_{pinHash}
     // PIN jamais en clair. Auth anonyme obligatoire.
-    // Pas de données nominatives (clients, salariés, santé, finance).
+    // Pas de données clients / santé / finance nominative.
     // Purge conseillée : 6 mois.
 
     function isSignedIn() {
@@ -11,35 +12,41 @@ service cloud.firestore {
     }
 
     function validParticipantDoc() {
-      return request.resource.data.pinHash is string
-        && request.resource.data.pinHash.size() == 64
-        && request.resource.data.code is string
-        && request.resource.data.code.size() == 6
-        && request.resource.data.sessionId is string
-        && request.resource.data.consentAt is string;
+      return request.resource.data.sessionId is string
+        && request.resource.data.consentAt is string
+        && (
+          // v2
+          (request.resource.data.accessKey is string
+            && request.resource.data.accessKey.size() == 64)
+          ||
+          // v1
+          (request.resource.data.pinHash is string
+            && request.resource.data.pinHash.size() == 64
+            && request.resource.data.code is string
+            && request.resource.data.code.size() == 6)
+        );
     }
 
     match /participants/{docId} {
-      // Lecture d'un parcours : code + PIN (hash) connus
       allow get: if isSignedIn()
-        && docId.matches('^[A-Z0-9]{6}_[a-f0-9]{64}$');
+        && (docId.matches('^[a-f0-9]{64}$')
+            || docId.matches('^[A-Z0-9]{6}_[a-f0-9]{64}$'));
 
-      // Liste filtrée côté client (sessionId == …) pour la vue formateur.
-      // Les documents ne contiennent pas de noms : codes + agrégats.
       allow list: if isSignedIn();
 
       allow create, update: if isSignedIn()
-        && docId == request.resource.data.code + '_' + request.resource.data.pinHash
+        && (
+          docId == request.resource.data.accessKey
+          || docId == request.resource.data.code + '_' + request.resource.data.pinHash
+        )
         && validParticipantDoc();
 
       allow delete: if false;
     }
 
-    // Miroir léger pour tableau de session (écrit à chaque persist)
     match /sessions/{sessionId}/roster/{code} {
       allow read: if isSignedIn();
       allow write: if isSignedIn()
-        && request.resource.data.code == code
         && request.resource.data.sessionId == sessionId;
     }
 
