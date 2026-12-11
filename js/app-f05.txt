@@ -1,0 +1,151 @@
+ns && state.trainerTurns.length) return;
+    var next = ArchipelAgent.trainerNext(state);
+    state.trainerTurns = [
+      {
+        role: "agent",
+        text: next.text,
+        islandId: next.islandId,
+        at: new Date().toISOString()
+      }
+    ];
+    persist();
+  }
+
+  function renderTrainerChat() {
+    ensureTrainerStarted();
+    return (
+      '<p class="eyebrow">Agent formateur</p>' +
+      "<h1>Dialogue de formation</h1>" +
+      '<p class="lead text-sm">Même logique : questions dynamiques, métier + personnalité + item de compétence, champ libre écrit ou oral.</p>' +
+      '<div class="chat" id="chat-log">' +
+      renderChatMessages(state.trainerTurns) +
+      "</div>" +
+      renderComposer()
+    );
+  }
+
+  function renderIslandsPath() {
+    return (
+      '<p class="eyebrow">Carte</p><h1>Les 6 îles</h1>' +
+      '<div class="path">' +
+      ARCHIPEL_DATA.islands
+        .map(function (isle) {
+          var prog = state.islandProgress[isle.id];
+          var status = (prog && prog.status) || "todo";
+          return (
+            '<button type="button" class="isl ' +
+            status +
+            '" data-action="open-island" data-id="' +
+            isle.id +
+            '"><b>' +
+            isle.emoji +
+            " " +
+            isle.number +
+            ". " +
+            isle.name +
+            '</b><span class="mut"><i class="dot"></i>' +
+            (status === "done" ? "Acquis" : "À explorer") +
+            "</span></button>"
+          );
+        })
+        .join("") +
+      "</div>"
+    );
+  }
+
+  function renderIslandDetail() {
+    var isle = ARCHIPEL_DATA.islands.find(function (i) {
+      return i.id === currentIslandId;
+    });
+    if (!isle) return "<p>Île introuvable.</p>";
+    var prog = state.islandProgress[isle.id] || { answers: {} };
+    var answers = prog.answers || {};
+    return (
+      '<div class="text-center mb-16"><span style="font-size:2.5rem">' +
+      isle.emoji +
+      "</span><h1>" +
+      isle.name +
+      "</h1></div>" +
+      '<div class="card"><h3>Mission</h3><p class="text-sm">' +
+      escapeHtml(isle.mission) +
+      "</p></div>" +
+      '<div class="card"><h3>' +
+      escapeHtml(isle.exercice.titre) +
+      '</h3><p class="text-sm mb-16">' +
+      escapeHtml(isle.exercice.consigne) +
+      "</p>" +
+      isle.exercice.questions
+        .map(function (q) {
+          var val = answers[q.id] || "";
+          return (
+            '<div class="form-group"><label>' +
+            escapeHtml(q.label) +
+            '</label><textarea data-answer="' +
+            q.id +
+            '">' +
+            escapeHtml(val) +
+            "</textarea></div>"
+          );
+        })
+        .join("") +
+      '</div><div class="btn-group">' +
+      '<button type="button" class="btn btn-primary btn-block" data-action="save-island">Enregistrer</button>' +
+      '<button type="button" class="btn btn-ghost btn-block" data-action="mark-done">Terminé</button>' +
+      '<button type="button" class="btn btn-ghost btn-block" data-action="go-trainer-chat">Continuer en dialogue</button></div>'
+    );
+  }
+
+  function renderCarnet() {
+    return (
+      '<p class="eyebrow">Carnet</p><h1>Traces</h1>' +
+      '<div class="card"><h3>Plan d\'action</h3>' +
+      [0, 1, 2]
+        .map(function (i) {
+          return (
+            '<div class="form-group"><label>Action ' +
+            (i + 1) +
+            '</label><input type="text" data-action-plan="' +
+            i +
+            '" value="' +
+            escapeHtml(state.planActions[i] || "") +
+            '" /></div>'
+          );
+        })
+        .join("") +
+      '<button type="button" class="btn btn-ghost btn-block" data-action="save-plan">Enregistrer</button></div>'
+    );
+  }
+
+  function renderCompetences() {
+    return (
+      '<p class="eyebrow">Bilan</p><h1>Compétences</h1>' +
+      ARCHIPEL_DATA.islands
+        .map(function (isle) {
+          var levels = state.competenceLevels[isle.id] || { self: 0 };
+          return (
+            '<div class="card"><div class="flex-between"><strong>' +
+            isle.emoji +
+            " " +
+            isle.name +
+            '</strong><span class="level-badge level-' +
+            levels.self +
+            '">' +
+            levels.self +
+            '</span></div><select data-comp-update="' +
+            isle.id +
+            '" class="mt-8">' +
+            ARCHIPEL_DATA.levels
+              .map(function (l) {
+                return (
+                  '<option value="' +
+                  l.value +
+                  '"' +
+                  (l.value === levels.self ? " selected" : "") +
+                  ">" +
+                  l.value +
+                  " — " +
+                  l.label +
+                  "</option>"
+                );
+              })
+        

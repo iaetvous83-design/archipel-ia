@@ -81,7 +81,7 @@
         <button id="btn-reset" class="danger">Réinitialiser (démo)</button>
       </nav>
       <nav class="drawer-nav hidden" id="drawer-nav-trainer">
-        <button data-view="formateur">Session & synthèse</button>
+        <button data-view="formateur">Session &amp; synthèse</button>
         <button data-view="formateur-export">Exports</button>
         <hr />
         <p class="text-sm text-muted" style="padding:0 16px">
@@ -95,8 +95,21 @@
   <script src="js/data-core.js"></script>
   <script src="js/data-islands.js"></script>
   <script src="js/agent.js"></script>
+  <!-- firebase : source js/firebase.js ; en prod fragments gzip via firebase-boot -->
   <script src="js/firebase-boot.js"></script>
   <script src="js/session-insights.js"></script>
+  <!-- app.js gzip+base64 via boot -->
   <script src="js/app-boot.js"></script>
+
+  <!--
+    Optionnel — synthèse Gemini (page formateur) :
+    <script>
+      window.__ARCHIPEL_GEMINI__ = {
+        apiKey: "…",
+        model: "gemini-2.0-flash",
+        orgName: "Nom de l'entreprise cliente"
+      };
+    </script>
+  -->
 </body>
 </html>

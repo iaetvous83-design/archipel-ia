@@ -1,0 +1,154 @@
+rt("Parcours introuvable.");
+          return;
+        }
+        Object.assign(state, found, { consented: true });
+        await persist();
+        navigate(
+          state.discoveryDone || (state.discoveryTurns && state.discoveryTurns.length)
+            ? "dashboard"
+            : "discovery"
+        );
+        break;
+      }
+      case "toggle-mic":
+        toggleMicMode();
+        break;
+      case "send-message":
+        sendChatMessage();
+        break;
+      case "go-synthese":
+        navigate("discovery-synthese");
+        break;
+      case "validate-discovery":
+        state.discoveryDone = true;
+        state.adaptation = buildAdaptationProfile({
+          turns: state.discoveryTurns,
+          channelUsage: state.channelUsage,
+          itemsCovered: state.discoveryItemsCovered
+        });
+        await persist();
+        navigate("dashboard");
+        break;
+      case "go-dashboard":
+        navigate("dashboard");
+        break;
+      case "go-discovery":
+        if (state.discoveryDone) {
+          // reprendre sans tout effacer, mais permettre de continuer
+          state.discoveryDone = false;
+        }
+        navigate("discovery");
+        break;
+      case "go-trainer-chat":
+        navigate("trainer-chat");
+        break;
+      case "go-carnet":
+        navigate("carnet");
+        break;
+      case "go-transformer":
+        navigate("transformer");
+        break;
+      case "go-j30":
+        navigate("j30");
+        break;
+      case "open-island":
+        navigate("island", { islandId: id });
+        break;
+      case "save-island":
+        saveIslandAnswers(false);
+        alert("Enregistré.");
+        break;
+      case "mark-done":
+        saveIslandAnswers(true);
+        navigate("islands");
+        break;
+      case "save-plan":
+        [0, 1, 2].forEach(function (i) {
+          var input = main.querySelector('[data-action-plan="' + i + '"]');
+          if (input) state.planActions[i] = input.value.trim();
+        });
+        await persist();
+        alert("Plan enregistré.");
+        break;
+      case "save-roadmap":
+        state.roadmap = {
+          d30:
+            (document.getElementById("road-30") &&
+              document.getElementById("road-30").value) ||
+            "",
+          d60:
+            (document.getElementById("road-60") &&
+              document.getElementById("road-60").value) ||
+            "",
+          d90:
+            (document.getElementById("road-90") &&
+              document.getElementById("road-90").value) ||
+            ""
+        };
+        await persist();
+        alert("Enregistré.");
+        break;
+      case "save-j30":
+        state.j30 = {
+          temps_reel:
+            (document.getElementById("j30-temps") &&
+              document.getElementById("j30-temps").value) ||
+            "",
+          commentaire:
+            (document.getElementById("j30-comment") &&
+              document.getElementById("j30-comment").value) ||
+            "",
+          at: new Date().toISOString()
+        };
+        await persist();
+        alert("J+30 enregistré.");
+        break;
+      case "export-json": {
+        var blob = new Blob([JSON.stringify(participantPayload(), null, 2)], {
+          type: "application/json"
+        });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "archipel-" + (state.code || "demo") + ".json";
+        a.click();
+        break;
+      }
+      case "export-session-json": {
+        if (!formateurCache.agg) {
+          await loadFormateurParticipants();
+        }
+        var payload = {
+          sessionId: getSessionId(),
+          exportedAt: new Date().toISOString(),
+          source: formateurCache.source,
+          aggregate: formateurCache.agg,
+          report: formateurCache.report,
+          gemini: formateurCache.geminiText || null
+        };
+        var blobS = new Blob([JSON.stringify(payload, null, 2)], {
+          type: "application/json"
+        });
+        var aS = document.createElement("a");
+        aS.href = URL.createObjectURL(blobS);
+        aS.download = "archipel-session-" + getSessionId() + ".json";
+        aS.click();
+        break;
+      }
+      case "f-apply-session": {
+        var inp = document.getElementById("f-session");
+        var sid = (inp && inp.value.trim()) || "demo";
+        state.sessionId = sid.toUpperCase();
+        formateurCache.list = null;
+        formateurCache.report = null;
+        formateurCache.geminiText = null;
+        await persist();
+        await loadFormateurParticipants();
+        render();
+        break;
+      }
+      case "f-refresh": {
+        formateurCache.list = null;
+        formateurCache.report = null;
+        formateurCache.geminiText = null;
+        await loadFormateurParticipants();
+ 

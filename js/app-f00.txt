@@ -6,70 +6,83 @@
   "use strict";
 
   var STORAGE_KEY = "archipel_ia_v5_4";
-  var THEME_KEY = "archipel_theme";
+  var THEME_KEY = "archipel.theme";
 
   var defaultState = {
     role: "learner",
     consented: false,
     code: null,
     pinHash: null,
-    sessionId: "demo",
-    profile: { prenom: "" },
+    sessionId: null,
+    // Conversation découverte
     discoveryTurns: [],
     discoveryItemsCovered: [],
+    discoveryCurrentItemId: null,
     discoveryDone: false,
+    channelUsage: { written: 0, oral: 0 },
     masteryChecks: {},
     discoveryPaused: false,
-    channelUsage: { oral: 0, written: 0 },
     adaptation: null,
     competenceLevels: {},
     islandProgress: {},
-    planActions: [],
+    livrables: [],
+    planActions: ["", "", ""],
     timeMeasures: [],
-    roadmap: [],
+    roadmap: null,
     j30: null,
+    // Conversation formateur
     trainerTurns: [],
+    profile: { prenom: "", metier: "" },
     updatedAt: null
   };
 
-  var state = JSON.parse(JSON.stringify(defaultState));
+  var state = loadState();
   var currentView = "welcome";
+  var currentIslandId = null;
+  var inputMode = "written"; // written | oral
   var recognition = null;
-  var micActive = false;
+  var isListening = false;
 
   var main = document.getElementById("main-content");
   var bottomNav = document.getElementById("bottom-nav");
+  var btnBack = document.getElementById("btn-back");
+  var btnMenu = document.getElementById("btn-menu");
   var drawer = document.getElementById("drawer");
   var drawerOverlay = document.getElementById("drawer-overlay");
-  var btnMenu = document.getElementById("btn-menu");
-  var btnClose = document.getElementById("btn-close-drawer");
-  var btnBack = document.getElementById("btn-back");
+  var btnCloseDrawer = document.getElementById("btn-close-drawer");
+  var chipCode = document.getElementById("chip-code");
+  var chipCloud = document.getElementById("chip-cloud");
   var btnTheme = document.getElementById("btn-theme");
   var roleLearner = document.getElementById("role-learner");
   var roleTrainer = document.getElementById("role-trainer");
   var navLearner = document.getElementById("drawer-nav-learner");
   var navTrainer = document.getElementById("drawer-nav-trainer");
 
-  function applyTheme() {
+  function initTheme() {
     var stored = localStorage.getItem(THEME_KEY);
-    if (stored === "dark") document.documentElement.setAttribute("data-theme", "dark");
-    else document.documentElement.removeAttribute("data-theme");
+    var prefers = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = stored
+      ? stored
+      : prefers
+        ? "dark"
+        : "light";
   }
   function toggleTheme() {
-    var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    var next =
+      document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
     localStorage.setItem(THEME_KEY, next);
-    applyTheme();
   }
+  initTheme();
 
   function loadState() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) {
-        var old = localStorage.getItem("archipel_ia_v5_1") || localStorage.getItem("archipel_ia_v5");
-        if (old) raw = old;
-      }
-      if (raw) state = Object.assign(JSON.parse(JSON.stringify(defaultState)), JSON.parse(raw));
+      if (raw) return Object.assign({}, defaultState, JSON.parse(raw));
+      var old = localStorage.getItem("archipel_ia_v5_1") || localStorage.getItem("archipel_ia_v5");
+      if (old) return Object.assign({}, defaultState, JSON.parse(old));
     } catch (e) {}
+    return JSON.parse(JSON.stringify(defaultState));
   }
 
   async function persist() {
@@ -126,72 +139,13 @@
     drawer.classList.remove("is-open");
     drawerOverlay.classList.remove("is-open");
     setTimeout(function () {
-      drawer.hidden = true;
-      drawerOverlay.hidden = true;
-      document.body.style.overflow = "";
-    }, 200);
+      if (!drawer.classList.contains("is-open")) {
+        drawer.hidden = true;
+        drawerOverlay.hidden = true;
+      }
+    }, 250);
+    document.body.style.overflow = "";
   }
 
   function updateChrome() {
-    if (roleLearner)
-      roleLearner.classList.toggle("chip-on", state.role === "learner");
-    if (roleTrainer)
-      roleTrainer.classList.toggle("chip-on", state.role === "trainer");
-    if (navLearner)
-      navLearner.classList.toggle("hidden", state.role !== "learner");
-    if (navTrainer)
-      navTrainer.classList.toggle("hidden", state.role !== "trainer");
-    var chip = document.getElementById("chip-code");
-    if (chip) {
-      if (state.code) {
-        chip.textContent = state.code;
-        chip.classList.remove("hidden");
-      } else chip.classList.add("hidden");
-    }
-    var cloud = document.getElementById("chip-cloud");
-    if (cloud && window.FirebaseLayer) {
-      var st = FirebaseLayer.status();
-      cloud.textContent = st === "cloud" ? "☁️" : "💾";
-      cloud.title = st === "cloud" ? "Cloud Firebase" : "Stockage local";
-      cloud.classList.remove("hidden");
-    }
-  }
-
-  function setRole(role) {
-    state.role = role;
-    persist();
-    updateChrome();
-    if (role === "trainer") navigate("formateur");
-    else navigate("dashboard");
-  }
-
-  function escapeHtml(s) {
-    return String(s == null ? "" : s)
-      .replace(/&/g, "&")
-      .replace(/</g, "<")
-      .replace(/>/g, ">")
-      .replace(/"/g, """);
-  }
-
-  function showNav(show) {
-    if (bottomNav) bottomNav.hidden = !show;
-  }
-
-  function getSpeechRecognition() {
-    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    return SR;
-  }
-
-  function stopMic() {
-    micActive = false;
-    if (recognition) {
-      try { recognition.stop(); } catch (e) {}
-      recognition = null;
-    }
-    var btn = document.getElementById("btn-mic");
-    if (btn) btn.classList.remove("is-recording");
-  }
-
-  function startMic() {
-    var SR = getSpeechRecognition();
-    var inpu
+    var cloud = window.FirebaseLayer ? FirebaseLayer.status() 

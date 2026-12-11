@@ -224,8 +224,13 @@ function buildAdaptationProfile(stateLike) {
     if (!texts.length) return null;
     var joined = texts.join("\n");
     var words = joined.split(/\s+/).filter(Boolean);
-    var sentences = joined.split(/[.!?]+/).filter(function (s) { return s.trim().length > 2; });
-    var avg = words.length && sentences.length ? Math.round(words.length / sentences.length) : words.length;
+    var sentences = joined.split(/[.!?]+/).filter(function (s) {
+      return s.trim().length > 2;
+    });
+    var avg =
+      words.length && sentences.length
+        ? Math.round(words.length / sentences.length)
+        : words.length;
     return {
       wordCount: words.length,
       sentenceCount: sentences.length,
@@ -241,12 +246,32 @@ function buildAdaptationProfile(stateLike) {
   var oralShare = totalCh ? Math.round((100 * (channelUsage.oral || 0)) / totalCh) : 0;
 
   var observations = [];
-  if (sw) observations.push("Ecrit : ~" + sw.wordCount + " mots, ~" + sw.avgWordsPerSentence + " m/phrase");
-  if (so) observations.push("Oral : ~" + so.wordCount + " mots, ~" + so.avgWordsPerSentence + " m/phrase");
-  observations.push("Usage canaux : " + (channelUsage.written || 0) + " écrite(s), " + (channelUsage.oral || 0) + " orale(s) (" + oralShare + "% oral).");
-  if (oralShare >= 60) observations.push("Preference observee : oralite dominante.");
-  else if (oralShare <= 25 && totalCh >= 2) observations.push("Preference observee : ecrit dominant.");
-  else if (totalCh >= 2) observations.push("Preference observee : mixte ecrit/oral.");
+  if (sw) {
+    observations.push(
+      "Ecrit : ~" + sw.wordCount + " mots, ~" + sw.avgWordsPerSentence + " m/phrase"
+    );
+  }
+  if (so) {
+    observations.push(
+      "Oral : ~" + so.wordCount + " mots, ~" + so.avgWordsPerSentence + " m/phrase"
+    );
+  }
+  observations.push(
+    "Usage canaux : " +
+      (channelUsage.written || 0) +
+      " reponse(s) ecrite(s), " +
+      (channelUsage.oral || 0) +
+      " orale(s) (" +
+      oralShare +
+      "% oral)."
+  );
+  if (oralShare >= 60) {
+    observations.push("Preference observee : oralite dominante.");
+  } else if (oralShare <= 25 && totalCh >= 2) {
+    observations.push("Preference observee : ecrit dominant.");
+  } else if (totalCh >= 2) {
+    observations.push("Preference observee : mixte ecrit/oral.");
+  }
 
   var metier = profile.quotidien_metier || profile.ouverture;
   var objectif = profile.objectif_attente;
@@ -274,12 +299,34 @@ function buildAdaptationProfile(stateLike) {
     statsWritten: sw,
     statsOral: so,
     summaryCards: [
-      { k: "Ecrit", v: sw ? sw.wordCount + " mots · ~" + sw.avgWordsPerSentence + " m/phrase" : "—" },
-      { k: "Oral", v: so ? so.wordCount + " mots · ~" + so.avgWordsPerSentence + " m/phrase" : "—" },
-      { k: "Usage oral", v: totalCh ? oralShare + "% des reponses" : "—" },
-      { k: "Items couverts", v: String(itemsCovered.length) },
-      { k: "Metier (extrait)", v: metier ? metier.profile : "—" },
-      { k: "Attente (extrait)", v: objectif ? objectif.profile : "—" }
+      {
+        k: "Ecrit",
+        v: sw
+          ? sw.wordCount + " mots · ~" + sw.avgWordsPerSentence + " m/phrase"
+          : "—"
+      },
+      {
+        k: "Oral",
+        v: so
+          ? so.wordCount + " mots · ~" + so.avgWordsPerSentence + " m/phrase"
+          : "—"
+      },
+      {
+        k: "Usage oral",
+        v: totalCh ? oralShare + "% des reponses" : "—"
+      },
+      {
+        k: "Items couverts",
+        v: String(itemsCovered.length)
+      },
+      {
+        k: "Metier (extrait)",
+        v: metier ? metier.profile : "—"
+      },
+      {
+        k: "Attente (extrait)",
+        v: objectif ? objectif.profile : "—"
+      }
     ],
     discoveryPrompt: ARCHIPEL_DATA.discoveryAgentPrompt,
     trainerPrompt: ARCHIPEL_DATA.trainerAgentPrompt
