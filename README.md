@@ -1,50 +1,41 @@
-# L'Archipel de l'IA — v5.4
+# L'Archipel de l'IA
 
-Compagnon de formation (3 jours) — NOVA Conseil × IA & Vous.
+Compagnon numérique de formation (NOVA Conseil × IA & Vous).
 
-## Découverte conversationnelle (interviewer)
+## Structure (propre)
 
-- Chat libre, **écrit ou oral** (bouton micro)
-- Questions dynamiques selon items + dernière réponse (mode local sans LLM)
-- Ton bienveillant, ludique, pointe d'humour
-- Conduites : **pause**, **reformulation** si confusion, **validation d'acquis**
-- 21 items (cœur + optionnels) : énergie, plaisir, agacements, fierté, déjà-vu IA, micro-victoire…
-
-## Vue formateur
-
-- Tableau de session (démo offline ou cloud Firebase)
-- Indicateurs : participants, complétion, oral moyen, J+30
-- Carte des îles + mots-clés métiers / freins / attentes
-- **Synthèse rapide** (règles locales, hors ligne)
-- **Gemini** (optionnel) : recommandations entreprise + idées d’apps no-code personnalisées
-- Exports JSON anonymisés + copie du prompt Gemini
-
-Config Gemini (optionnel) dans `index.html` :
-
-```js
-window.__ARCHIPEL_GEMINI__ = {
-  apiKey: "…",
-  model: "gemini-2.0-flash",
-  orgName: "Nom entreprise cliente"
-};
+```
+index.html
+vercel.json
+api/gemini.js          # proxy Gemini (messages[] + prompt)
+css/styles.css
+firebase/firestore.rules
+js/
+  data-core.js         # prompts + items découverte
+  data-islands.js      # îles / compétences
+  agent.js             # dialogue 100 % Gemini
+  firebase-boot.js     # charge firebase.js
+  firebase.js
+  session-insights.js  # vue formateur
+  app-boot.js          # charge app.js
+  app.js               # application
 ```
 
-## Stockage
+## Chargement
 
-- Défaut : `localStorage`
-- Cloud : Firebase Auth anonyme + Firestore (`participants` + miroir `sessions/{id}/roster`)
-- PIN hashé SHA-256 côté client — jamais en clair
+`index.html` charge dans l'ordre :
+data-core → data-islands → agent → firebase-boot → session-insights → app-boot.
 
-## Lancer
-
-```bash
-python3 -m http.server 8080
-```
-
-Fichiers critiques : `js/session-insights.js`, `js/app-f00.txt` … `app-f11.txt`, `js/app-chunks-loader.js`.
+Plus de fragments gzip/base64 ni de loaders découpés.
 
 ## Déploiement
 
-Import GitHub → Vercel (voir `vercel.json`). HTTPS recommandé pour le micro.
+Vercel : variables `GEMINI_API_KEY`, optionnel `GEMINI_MODEL`, `GEMINI_ORG_NAME`.
 
-Repo : https://github.com/iaetvous83-design/archipel-ia
+## Nettoyage GitHub restant
+
+Si des fragments `app.b64.*` / `app-f*` / `app-c*` restent encore sur `main` :
+
+```bash
+bash CLEANUP_GITHUB_OBSOLETE.sh   # nécessite gh auth login
+```
