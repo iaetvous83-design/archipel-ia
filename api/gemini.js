@@ -4,16 +4,13 @@
  *
  * Env Vercel :
  *   GEMINI_API_KEY   (obligatoire)
- *   GEMINI_MODEL     (optionnel, défaut: gemini-3.8-flash)
+ *   GEMINI_MODEL     (optionnel, défaut: gemini-3.5-flash)
  *   GEMINI_ORG_NAME  (optionnel)
  *
  * Body accepté :
- *   { prompt: string }                         — un seul message user (rétrocompat)
- *   { messages: [{ role, content }, ...] }     — conversation (system / user / assistant)
- *   { temperature?, max_tokens?, orgName? }
- *
- * Endpoint :
- *   https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
+ *   { prompt: string }
+ *   { messages: [{ role, content }, ...] }
+ *   { temperature?, max_tokens?, orgName?, model? }
  */
 
 module.exports = async function handler(req, res) {
@@ -36,25 +33,49 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  // gemini-2.0-flash retiré par Google (404) → défaut 3.8-flash
-  let model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-  // Normalise d'anciens noms encore en env Vercel
-  if (
-    model === "gemini-2.0-flash" ||
-    model === "gemini-2.0-flash-exp" ||
-    model === "gemini-1.5-flash"
-  ) {
-    model = "gemini-3.8-flash";
-  }
-
-  const defaultOrg = process.env.GEMINI_ORG_NAME || "";
-
   let body;
   try {
     body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
   } catch (e) {
     return res.status(400).json({ error: "JSON invalide" });
   }
+
+  // Chaîne de modèles : primaire puis secours si 404 / 503
+  const FALLBACKS = [
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.6-flash",
+    "gemini-3.8-flash",
+  ];
+
+  function normalizeModel(name) {
+    if (!name || typeof name !== "string") return FALLBACKS[0];
+    const n = name.trim();
+    // Anciens IDs retirés / dépréciés
+    if (
+      n === "gemini-2.0-flash" ||
+      n === "gemini-2.0-flash-exp" ||
+      n === "gemini-1.5-flash" ||
+      n === "gemini-2.5-flash" ||
+      n === "gemini-2.5-pro"
+    ) {
+      return FALLBACKS[0];
+    }
+    return n;
+  }
+
+  const preferred = normalizeModel(
+    body.model || process.env.GEMINI_MODEL || FALLBACKS[0]
+  );
+
+  // Liste unique : préféré d'abord, puis fallbacks
+  const candidates = [preferred].concat(
+    FALLBACKS.filter(function (m) {
+      return m !== preferred;
+    })
+  );
+
+  const defaultOrg = process.env.GEMINI_ORG_NAME || "";
 
   let messages = null;
   if (Array.isArray(body.messages) && body.messages.length) {
@@ -87,53 +108,82 @@ module.exports = async function handler(req, res) {
   const url =
     "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 
-  try {
-    const geminiRes = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + apiKey,
-      },
-      body: JSON.stringify({
-        model: model,
-        messages: messages,
-        temperature: temperature,
-        max_tokens: max_tokens,
-      }),
-    });
+  let lastError = null;
+  let lastStatus = 502;
+  let usedModel = preferred;
 
-    if (!geminiRes.ok) {
+  for (let i = 0; i < candidates.length; i++) {
+    const model = candidates[i];
+    try {
+      const geminiRes = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + apiKey,
+        },
+        body: JSON.stringify({
+          model: model,
+          messages: messages,
+          temperature: temperature,
+          max_tokens: max_tokens,
+        }),
+      });
+
+      if (geminiRes.ok) {
+        const data = await geminiRes.json();
+        const text =
+          data &&
+          data.choices &&
+          data.choices[0] &&
+          data.choices[0].message &&
+          data.choices[0].message.content;
+
+        if (!text) {
+          lastError = "Réponse Gemini vide";
+          lastStatus = 502;
+          continue;
+        }
+
+        return res.status(200).json({
+          text: text,
+          source: "gemini",
+          model: model,
+          orgName: body.orgName || defaultOrg || null,
+          generatedAt: new Date().toISOString(),
+        });
+      }
+
       const errText = await geminiRes.text();
+      lastStatus = geminiRes.status;
+      lastError = errText.slice(0, 400);
+      usedModel = model;
+
+      // 404 / 503 / 429 → essayer le modèle suivant
+      if (
+        geminiRes.status === 404 ||
+        geminiRes.status === 503 ||
+        geminiRes.status === 429
+      ) {
+        continue;
+      }
+
+      // Autre erreur (auth, quota, etc.) : on s'arrête
       return res.status(geminiRes.status).json({
         error: "Gemini HTTP " + geminiRes.status,
-        detail: errText.slice(0, 500),
+        detail: lastError,
         model: model,
       });
+    } catch (err) {
+      lastStatus = 500;
+      lastError = String(err && err.message ? err.message : err).slice(0, 200);
+      usedModel = model;
     }
-
-    const data = await geminiRes.json();
-    const text =
-      data &&
-      data.choices &&
-      data.choices[0] &&
-      data.choices[0].message &&
-      data.choices[0].message.content;
-
-    if (!text) {
-      return res.status(502).json({ error: "Réponse Gemini vide", raw: data });
-    }
-
-    return res.status(200).json({
-      text: text,
-      source: "gemini",
-      model: model,
-      orgName: body.orgName || defaultOrg || null,
-      generatedAt: new Date().toISOString(),
-    });
-  } catch (err) {
-    return res.status(500).json({
-      error: "Erreur appel Gemini",
-      detail: String(err && err.message ? err.message : err).slice(0, 200),
-    });
   }
+
+  return res.status(lastStatus).json({
+    error: "Gemini indisponible après secours de modèles",
+    detail: lastError,
+    model: usedModel,
+    tried: candidates,
+  });
 };
