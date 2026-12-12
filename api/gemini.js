@@ -4,7 +4,7 @@
  *
  * Env Vercel :
  *   GEMINI_API_KEY   (obligatoire)
- *   GEMINI_MODEL     (optionnel, défaut: gemini-2.0-flash)
+ *   GEMINI_MODEL     (optionnel, défaut: gemini-3.8-flash)
  *   GEMINI_ORG_NAME  (optionnel)
  *
  * Body accepté :
@@ -36,7 +36,17 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  const model = process.env.GEMINI_MODEL || "gemini-2.0-flash";
+  // gemini-2.0-flash retiré par Google (404) → défaut 3.8-flash
+  let model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+  // Normalise d'anciens noms encore en env Vercel
+  if (
+    model === "gemini-2.0-flash" ||
+    model === "gemini-2.0-flash-exp" ||
+    model === "gemini-1.5-flash"
+  ) {
+    model = "gemini-3.8-flash";
+  }
+
   const defaultOrg = process.env.GEMINI_ORG_NAME || "";
 
   let body;
@@ -50,7 +60,11 @@ module.exports = async function handler(req, res) {
   if (Array.isArray(body.messages) && body.messages.length) {
     messages = body.messages
       .filter(function (m) {
-        return m && m.content && (m.role === "system" || m.role === "user" || m.role === "assistant");
+        return (
+          m &&
+          m.content &&
+          (m.role === "system" || m.role === "user" || m.role === "assistant")
+        );
       })
       .map(function (m) {
         return { role: m.role, content: String(m.content) };
@@ -92,7 +106,8 @@ module.exports = async function handler(req, res) {
       const errText = await geminiRes.text();
       return res.status(geminiRes.status).json({
         error: "Gemini HTTP " + geminiRes.status,
-        detail: errText.slice(0, 400),
+        detail: errText.slice(0, 500),
+        model: model,
       });
     }
 
