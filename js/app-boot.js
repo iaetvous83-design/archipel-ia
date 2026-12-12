@@ -1,6 +1,5 @@
 /**
  * Charge app.js en direct (source unique).
- * Ancien mode gzip+base64 fragments abandonné pour simplifier les déploiements.
  */
 (async function loadArchipelApp() {
   function fail(err) {
@@ -10,7 +9,7 @@
       main.innerHTML =
         '<div class="warning-box" role="alert">Impossible de charger l\'application : ' +
         (err && err.message ? err.message : String(err)) +
-        ". Rechargez la page.</div>';
+        ". Rechargez la page.</div>";
     }
   }
 
